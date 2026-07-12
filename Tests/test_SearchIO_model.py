@@ -1522,6 +1522,13 @@ class HSPFragmentCases(SearchTestBaseClass):
             for value in ("3", "+3", "-2", "plus"):
                 self.assertRaises(ValueError, func, value)
 
+    def test_frame_set_error_message(self):
+        """Test that an invalid frame value raises an error about Frame, not Strand."""
+        with self.assertRaises(ValueError) as ctx:
+            self.fragment._query_frame_set(5)
+        self.assertIn("Frame", str(ctx.exception))
+        self.assertNotIn("Strand", str(ctx.exception))
+
     def test_strand_set_ok(self):
         """Test HSPFragment query and hit strand setters."""
         attr = "strand"
