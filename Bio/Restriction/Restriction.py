@@ -1235,7 +1235,7 @@ class Blunt(AbstractCut):
         """List all enzymes that produce compatible ends for the enzyme."""
         if not batch:
             batch = AllEnzymes
-        r = sorted(x for x in iter(AllEnzymes) if x.is_blunt())
+        r = sorted(x for x in iter(batch) if x.is_blunt())
         return r
 
     @staticmethod
@@ -1365,7 +1365,7 @@ class Ov5(AbstractCut):
         """List all enzymes that produce compatible ends for the enzyme."""
         if not batch:
             batch = AllEnzymes
-        r = sorted(x for x in iter(AllEnzymes) if x.is_5overhang() and x % cls)
+        r = sorted(x for x in iter(batch) if x.is_5overhang() and x % cls)
         return r
 
     @classmethod
@@ -1498,7 +1498,7 @@ class Ov3(AbstractCut):
         """List all enzymes that produce compatible ends for the enzyme."""
         if not batch:
             batch = AllEnzymes
-        r = sorted(x for x in iter(AllEnzymes) if x.is_3overhang() and x % cls)
+        r = sorted(x for x in iter(batch) if x.is_3overhang() and x % cls)
         return r
 
     @classmethod
@@ -2064,8 +2064,7 @@ class RestrictionBatch(set):
         func return True.
         """
         d = list(filter(func, self))
-        new = RestrictionBatch()
-        new._data = dict(zip(d, [True] * len(d)))
+        new = RestrictionBatch(d)
         return new
 
     def add_supplier(self, letter):
@@ -2177,8 +2176,7 @@ class RestrictionBatch(set):
             return True
 
         d = list(filter(splittest, self))
-        new = RestrictionBatch()
-        new._data = dict(zip(d, [True] * len(d)))
+        new = RestrictionBatch(d)
         return new
 
     def elements(self):
@@ -2433,10 +2431,10 @@ class Analysis(RestrictionBatch, PrintFormat):
 
     def with_name(self, names, dct=None):
         """Return only results from enzymes which names are listed."""
-        for i, enzyme in enumerate(names):
+        for enzyme in list(names):
             if enzyme not in AllEnzymes:
                 warnings.warn(f"no data for the enzyme: {enzyme}", BiopythonWarning)
-                del names[i]
+                names.remove(enzyme)
         if not dct:
             return RestrictionBatch(names).search(self.sequence, self.linear)
         return {n: dct[n] for n in names if n in dct}
@@ -2446,7 +2444,7 @@ class Analysis(RestrictionBatch, PrintFormat):
         sites = [name for name in self if name.size == site_size]
         if not dct:
             return RestrictionBatch(sites).search(self.sequence)
-        return {k: v for k, v in dct.items() if k in site_size}
+        return {k: v for k, v in dct.items() if k in sites}
 
     def only_between(self, start, end, dct=None):
         """Return only results from enzymes that only cut within start, end."""

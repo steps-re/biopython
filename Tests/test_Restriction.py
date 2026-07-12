@@ -512,6 +512,30 @@ class RestrictionBatches(unittest.TestCase):
         self.assertEqual(len(AllEnzymes), (len(CommOnly) + len(NonComm)))
         self.assertTrue(len(AllEnzymes) > len(CommOnly) > len(NonComm))
 
+    def test_compatible_end_honours_batch_argument(self):
+        """compatible_end must search the given batch, not always AllEnzymes."""
+        # SmaI is blunt; restricting the search to a batch that only
+        # contains SmaI must return just SmaI, not every blunt enzyme
+        # known to Biopython.
+        self.assertEqual(SmaI.compatible_end(batch=[SmaI]), [SmaI])
+        self.assertGreater(len(SmaI.compatible_end()), 1)
+
+    def test_lambdasplit_and_split_return_matching_enzymes(self):
+        """lambdasplit/split used to always return an empty RestrictionBatch.
+
+        Both methods built the filtered enzyme list correctly but stored
+        it on a dead ``new._data`` attribute instead of adding it to the
+        new RestrictionBatch (a set subclass), so the returned batch was
+        always empty.
+        """
+        batch = RestrictionBatch([EcoRI, KpnI, SmaI])
+
+        blunt_only = batch.lambdasplit(lambda enzyme: enzyme.is_blunt())
+        self.assertEqual(list(blunt_only), [SmaI])
+
+        blunt_only2 = batch.split(Restriction.Blunt)
+        self.assertEqual(list(blunt_only2), [SmaI])
+
     def test_search_premade_batches(self):
         """Test search with pre-made batches CommOnly, NoComm, AllEnzymes."""
         seq = Seq("ACCCGAATTCAAAACTGACTGATCGATCGTCGACTG")
@@ -558,6 +582,23 @@ class RestrictionBatches(unittest.TestCase):
         with self.assertWarns(BiopythonWarning):
             ana.with_name(["fake"])
         self.assertEqual(ana.with_name([EcoRI]), {EcoRI: [33]})
+        # Two consecutive invalid names used to make with_name skip the
+        # second one, since it deleted list items by index while
+        # iterating over the same list with enumerate().
+        with self.assertWarns(BiopythonWarning):
+            names = ["fake1", "fake2", "EcoRI"]
+            result = ana.with_name(names)
+        self.assertEqual(names, ["EcoRI"])
+        self.assertEqual(result, {EcoRI: [33]})
+        # with_site_size with a dct argument used to raise TypeError
+        # because it checked "k in site_size" (site_size is an int)
+        # instead of "k in sites" (the list of matching enzymes).
+        # EcoRI, EcoRV, and KpnI all have 6 bp recognition sites.
+        full = ana.full()
+        self.assertEqual(
+            ana.with_site_size(6, dct=full), {EcoRI: [33], EcoRV: [], KpnI: []}
+        )
+        self.assertEqual(ana.with_site_size(4, dct=full), {})
         self.assertEqual((ana._boundaries(1, 20)[:2]), (1, 20))
         # Reverse order:
         self.assertEqual((ana._boundaries(20, 1)[:2]), (1, 20))
