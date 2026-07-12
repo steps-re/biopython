@@ -72,6 +72,21 @@ Codon aligner with parameters
         self.assertAlmostEqual(aligner.frameshift_plus_one_score, -5.0)
         self.assertAlmostEqual(aligner.frameshift_plus_two_score, -2.0)
 
+    def test_score_and_align_with_plain_string_seqB(self):
+        # score() and align() checked isinstance(seqA, str) instead of
+        # isinstance(seqB, str) in the branch handling a plain string
+        # seqB, so a valid string seqB was rejected with "seqB must be
+        # a string, Seq, MutableSeq, or SeqRecord object" whenever seqA
+        # was not also a plain string.
+        aligner = CodonAligner()
+        pro = Seq("MSR")
+        dna = "ATGTCTCGT"
+        self.assertAlmostEqual(aligner.score(pro, dna), 3.0)
+        alignments = aligner.align(pro, dna)
+        alignment = alignments[0]
+        self.assertEqual(str(alignment.target), "MSR")
+        self.assertEqual(str(alignment.query), dna)
+
     def test_alignments(self):
         aligner = CodonAligner()
         aligner.frameshift_score = -1.0

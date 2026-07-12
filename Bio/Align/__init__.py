@@ -1555,7 +1555,7 @@ class Alignment:
     def target(self):
         """Return self.sequences[0] for a pairwise alignment."""
         n = len(self.sequences)
-        if n > 2:
+        if n > 2 or n == 0:
             # also allow alignments in which only the target alignment is defined
             raise ValueError(
                 "self.target is defined for pairwise alignments only (found alignment of %d sequences)"
@@ -1630,6 +1630,10 @@ class Alignment:
     def __lt__(self, other):
         """Check if self should come before other."""
         for left, right in zip_longest(self.sequences, other.sequences):
+            if left is None:
+                return right is not None
+            if right is None:
+                return False
             try:
                 left = left.seq
             except AttributeError:
@@ -1655,6 +1659,10 @@ class Alignment:
     def __le__(self, other):
         """Check if self should come before or is equal to other."""
         for left, right in zip_longest(self.sequences, other.sequences):
+            if left is None:
+                return True
+            if right is None:
+                return False
             try:
                 left = left.seq
             except AttributeError:
@@ -1680,6 +1688,10 @@ class Alignment:
     def __gt__(self, other):
         """Check if self should come after other."""
         for left, right in zip_longest(self.sequences, other.sequences):
+            if left is None:
+                return False
+            if right is None:
+                return True
             try:
                 left = left.seq
             except AttributeError:
@@ -1705,6 +1717,10 @@ class Alignment:
     def __ge__(self, other):
         """Check if self should come after or is equal to other."""
         for left, right in zip_longest(self.sequences, other.sequences):
+            if left is None:
+                return right is None
+            if right is None:
+                return True
             try:
                 left = left.seq
             except AttributeError:
@@ -4714,7 +4730,7 @@ class CodonAligner(_codonaligner.CodonAligner):
             sB0 = bytes(sB0)
             sB1 = bytes(sB1)
             sB2 = bytes(sB2)
-        elif isinstance(seqA, str):
+        elif isinstance(seqB, str):
             sB0 = translate(seqB0, codon_table)
             sB1 = translate(seqB1, codon_table)
             sB2 = translate(seqB2, codon_table)
@@ -4791,7 +4807,7 @@ class CodonAligner(_codonaligner.CodonAligner):
             sB0 = bytes(sB0)
             sB1 = bytes(sB1)
             sB2 = bytes(sB2)
-        elif isinstance(seqA, str):
+        elif isinstance(seqB, str):
             sB0 = translate(seqB0, codon_table)
             sB1 = translate(seqB1, codon_table)
             sB2 = translate(seqB2, codon_table)

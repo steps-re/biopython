@@ -39,6 +39,30 @@ class TestAlignment(unittest.TestCase):
         self.assertEqual(alignment.shape, (0, 0))
         self.assertEqual(alignment.coordinates.shape, (0, 0))
 
+    def test_empty_alignment_target_raises_valueerror(self):
+        # alignment.target used to raise a bare IndexError for an
+        # alignment with zero sequences instead of the documented
+        # ValueError.
+        alignment = Align.Alignment([])
+        with self.assertRaises(ValueError):
+            alignment.target
+
+    def test_comparison_different_number_of_sequences(self):
+        # Comparing alignments with a different number of sequences via
+        # <, <=, >, >= used to raise a TypeError because zip_longest
+        # pads the shorter sequence list with None.
+        coordinates2 = np.array([[0, 4], [0, 4]])
+        coordinates3 = np.array([[0, 4], [0, 4], [0, 4]])
+        alignment2 = Align.Alignment(["ACGT", "ACGT"], coordinates2)
+        alignment3 = Align.Alignment(["ACGT", "ACGT", "ACGT"], coordinates3)
+        self.assertTrue(alignment2 < alignment3)
+        self.assertFalse(alignment3 < alignment2)
+        self.assertTrue(alignment2 <= alignment3)
+        self.assertFalse(alignment2 > alignment3)
+        self.assertTrue(alignment3 > alignment2)
+        self.assertFalse(alignment2 >= alignment3)
+        self.assertTrue(alignment3 >= alignment2)
+
 
 class TestPairwiseAlignment(unittest.TestCase):
     target = "AACCGGGACCG"
