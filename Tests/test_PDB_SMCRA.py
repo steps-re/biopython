@@ -206,6 +206,37 @@ class SortingTests(unittest.TestCase):
             structure2.strictly_equals(structure, compare_coordinates=True)
         )  # Strict equality should be symmetric
 
+    def test_strict_equality_element_charge_radius(self):
+        """strictly_equals must compare element/pqr_charge/radius against the other atom.
+
+        These three checks used to compare each attribute to itself
+        (e.g. self.element == self.element), which is always True, so
+        atoms that only differed in element, pqr_charge, or radius were
+        incorrectly reported as strictly equal.
+        """
+        import numpy as np
+
+        def make_atom(element, pqr_charge, radius):
+            a = Atom.Atom("CA", np.array([0.0, 0.0, 0.0]), 1.0, 1.0, " ", "CA", 1)
+            a.element = element
+            a.pqr_charge = pqr_charge
+            a.radius = radius
+            return a
+
+        base = make_atom("C", 1.0, 1.5)
+
+        diff_element = make_atom("N", 1.0, 1.5)
+        self.assertFalse(base.strictly_equals(diff_element))
+
+        diff_charge = make_atom("C", -1.0, 1.5)
+        self.assertFalse(base.strictly_equals(diff_charge))
+
+        diff_radius = make_atom("C", 1.0, 2.5)
+        self.assertFalse(base.strictly_equals(diff_radius))
+
+        same = make_atom("C", 1.0, 1.5)
+        self.assertTrue(base.strictly_equals(same))
+
     def test_residue_sort(self):
         """Test atoms are sorted correctly in residues."""
         parser = PDBParser()
