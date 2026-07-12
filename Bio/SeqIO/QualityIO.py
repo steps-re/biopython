@@ -2104,9 +2104,9 @@ def PairedFastaQualIterator(
             # End of both files
             break
         if f_rec is None:
-            raise ValueError("FASTA file has more entries than the QUAL file.")
-        if q_rec is None:
             raise ValueError("QUAL file has more entries than the FASTA file.")
+        if q_rec is None:
+            raise ValueError("FASTA file has more entries than the QUAL file.")
         if f_rec.id != q_rec.id:
             raise ValueError(
                 f"FASTA and QUAL entries do not match ({f_rec.id} vs {q_rec.id})."

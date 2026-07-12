@@ -274,6 +274,26 @@ class TestQual(QualityIOTestBaseClass):
         records2 = list(SeqIO.parse("Quality/example.fastq", "fastq"))
         self.compare_records(records1, records2)
 
+    def test_paired_fasta_shorter_than_qual_error_message(self):
+        """FASTA shorter than QUAL must report the QUAL file has more entries."""
+        fasta = StringIO(">a\nACGT\n")
+        qual = StringIO(">a\n40 40 40 40\n>b\n40 40 40 40\n")
+        with self.assertRaises(ValueError) as ctx:
+            list(QualityIO.PairedFastaQualIterator(fasta, qual))
+        self.assertEqual(
+            str(ctx.exception), "QUAL file has more entries than the FASTA file."
+        )
+
+    def test_paired_qual_shorter_than_fasta_error_message(self):
+        """QUAL shorter than FASTA must report the FASTA file has more entries."""
+        fasta = StringIO(">a\nACGT\n>b\nACGT\n")
+        qual = StringIO(">a\n40 40 40 40\n")
+        with self.assertRaises(ValueError) as ctx:
+            list(QualityIO.PairedFastaQualIterator(fasta, qual))
+        self.assertEqual(
+            str(ctx.exception), "FASTA file has more entries than the QUAL file."
+        )
+
     def test_qual(self):
         """Check FASTQ parsing matches QUAL parsing."""
         records1 = list(SeqIO.parse("Quality/example.qual", "qual"))
