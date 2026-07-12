@@ -400,6 +400,10 @@ class Entry:
         Return the [(xmin, ymin), (xmax, ymax)] coordinates for the Entry
         Graphics elements.
         """
+        if not self.graphics:
+            raise ValueError(
+                f"Entry {self.id} has no Graphics elements to compute bounds from"
+            )
         xlist, ylist = [], []
         for b in [g.bounds for g in self.graphics]:
             xlist.extend([b[0][0], b[1][0]])
@@ -693,7 +697,7 @@ class Reaction:
                     "Couldn't add substrate, no node ID %d in Pathway"
                     % int(substrate_id)
                 )
-        self._substrates.add(substrate_id)
+        self._substrates.add(int(substrate_id))
 
     def add_product(self, product_id):
         """Add a product, identified by its node ID, to the reaction."""
@@ -726,7 +730,7 @@ class Reaction:
         self._names.extend(value.split())
 
     def _delnames(self):
-        del self.names
+        self._names = []
 
     name = property(
         _getnames, _setnames, _delnames, "List of KEGG identifiers for the reaction."

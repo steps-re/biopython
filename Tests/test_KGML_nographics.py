@@ -12,6 +12,8 @@ import unittest
 
 # Biopython Bio.KEGG.KGML (?)
 from Bio.KEGG.KGML.KGML_parser import read
+from Bio.KEGG.KGML.KGML_pathway import Entry
+from Bio.KEGG.KGML.KGML_pathway import Reaction
 
 
 class PathwayData:
@@ -124,6 +126,44 @@ class KGMLPathwayTest(unittest.TestCase):
                     ),
                     p.element_counts,
                 )
+
+
+class KGMLPathwayElementTest(unittest.TestCase):
+    """Direct unit tests for the Entry and Reaction pathway element classes."""
+
+    def test_entry_bounds_raises_valueerror_when_no_graphics(self):
+        """Entry.bounds used to raise a bare, uninformative ValueError from
+        min()/max() on an empty list whenever the Entry had no Graphics
+        elements at all, instead of a clear error naming the problem.
+        """
+        entry = Entry()
+        with self.assertRaises(ValueError) as ctx:
+            entry.bounds
+        self.assertIn("no Graphics elements", str(ctx.exception))
+
+    def test_reaction_delete_name(self):
+        """del reaction.name used to raise AttributeError because the
+        deleter did "del self.names" instead of resetting the backing
+        self._names list (there is no "names" attribute on Reaction).
+        """
+        reaction = Reaction()
+        reaction.name = "rn:R00014"
+        self.assertEqual(reaction.name, "rn:R00014")
+        del reaction.name
+        self.assertEqual(reaction.name, "")
+
+    def test_add_substrate_and_product_store_same_type(self):
+        """add_substrate stored the raw (string) substrate_id, while
+        add_product stored int(product_id), so substrates and products
+        ended up with inconsistent ID types in the same Reaction.
+        """
+        reaction = Reaction()
+        reaction.add_substrate("42")
+        reaction.add_product("43")
+        self.assertEqual(reaction._substrates, {42})
+        self.assertEqual(reaction._products, {43})
+        self.assertIsInstance(next(iter(reaction._substrates)), int)
+        self.assertIsInstance(next(iter(reaction._products)), int)
 
 
 if __name__ == "__main__":
