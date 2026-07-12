@@ -318,6 +318,18 @@ class TestSeqStringMethods(unittest.TestCase):
                 self.assertEqual(a.rfind(char), str(a).rfind(str_char))
                 self.assertEqual(a.rfind(char, 2, -2), str(a).rfind(str_char, 2, -2))
 
+    def test_search(self):
+        seq = Seq.Seq("ACGTG")
+        # "G" occurs at index 2 and at the very last position, index 4;
+        # search() must not skip a match that starts at the final index.
+        self.assertEqual(list(seq.search(["G"])), [(2, "G"), (4, "G")])
+
+    def test_rindex_raises_when_not_found(self):
+        seq = Seq.Seq("GUCAUGGCCAUUGUAAUGGGCCGCUGAAAGGGUGCCCGAUAGUUG")
+        self.assertEqual(seq.rindex("AUG"), 15)
+        with self.assertRaises(ValueError):
+            seq.rindex("T")
+
     def test_counting_characters(self):
         from Bio.SeqRecord import SeqRecord
 
@@ -1100,6 +1112,17 @@ class TestTranslating(unittest.TestCase):
     def test_translation_of_gapped_string_no_gap_char_given(self):
         seq = "GTG---GCCATTGTAATGGGCCGC"
         self.assertRaises(TranslationError, Seq.translate, seq)
+
+    def test_translation_of_gapped_seq_object_with_gap_char_given(self):
+        # The module-level Seq.translate() function must forward its gap
+        # argument to Seq/MutableSeq.translate() instead of dropping it.
+        seq = Seq.Seq("GTGZZZGCCATTGTAATGGGCCGC")
+        expected = "VZAIVMGR"
+        self.assertEqual(expected, Seq.translate(seq, gap="Z"))
+        self.assertEqual(
+            expected, Seq.translate(Seq.MutableSeq("GTGZZZGCCATTGTAATGGGCCGC"), gap="Z")
+        )
+        self.assertRaises(TranslationError, Seq.translate, seq, gap="-")
 
     def test_translation_to_stop(self):
         for nucleotide_seq in self.test_seqs:

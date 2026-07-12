@@ -919,7 +919,7 @@ class _SeqAbstractBaseClass(ABC):
          - start - optional integer, slice start
          - end - optional integer, slice end
 
-        Returns -1 if the subsequence is NOT found.
+        Raises a ValueError if the subsequence is NOT found.
 
         e.g. Locating the last typical start codon, AUG, in an RNA sequence:
 
@@ -994,7 +994,7 @@ class _SeqAbstractBaseClass(ABC):
                 )
             length = len(sub)
             subdict[length].add(sub)
-        for start in range(len(self) - 1):
+        for start in range(len(self)):
             for length, subs in subdict.items():
                 stop = start + length
                 for sub in subs:
@@ -3004,10 +3004,10 @@ def translate(
     ValueError: You cannot use 'to_stop=True' with this table ...
     """
     if isinstance(sequence, Seq):
-        return sequence.translate(table, stop_symbol, to_stop, cds)
+        return sequence.translate(table, stop_symbol, to_stop, cds, gap=gap)
     elif isinstance(sequence, MutableSeq):
         # Return a Seq object
-        return Seq(sequence).translate(table, stop_symbol, to_stop, cds)
+        return Seq(sequence).translate(table, stop_symbol, to_stop, cds, gap=gap)
     else:
         # Assume it's a string, return a string
         return _translate_str(sequence, table, stop_symbol, to_stop, cds, gap=gap)
